@@ -1,53 +1,55 @@
-package main
+// Package karprabin implements exact byte matching using the rolling-hash
+// approach described in Introduction to Algorithms (CLRS).
+package karprabin
 
-/*
-	Code in this file would be written with the intent of better understanding Karp-Rabin.
-*/
+import "errors"
 
-/*
-	Karp Rabin as explained by Introduction to Algorithm CLRS
-*/
+// ErrEmptyPattern is returned when a search is given an empty pattern.
+var ErrEmptyPattern = errors.New("pattern must not be empty")
 
-// exercise 32.2-1
-func KarpRabinCLRS(pattern string, text string) {
+// FindAll returns the starting byte offsets of all exact occurrences of pattern
+// in text, in ascending order, including overlapping matches. An empty pattern
+// returns ErrEmptyPattern. No matches returns an empty slice and no error.
+// Hashing takes O(len(text) + len(pattern)) time; verifying hash hits can raise
+// the worst-case time to O(len(text) * len(pattern)). Working space is O(1),
+// excluding the returned positions.
+func FindAll(text, pattern string) ([]int, error) {
 	n, m := len(text), len(pattern)
-	if m == 0 || m > n {
-		return
+	if m == 0 {
+		return nil, ErrEmptyPattern
+	}
+	positions := make([]int, 0)
+	if m > n {
+		return positions, nil
 	}
 
-	const (
-		q                 = 11
-		sigma             = 10
-		smallestCharacter = int('0')
-	)
-
-	var hashP, hashT int
+	// Base 256 represents all byte values. int64 keeps intermediate products
+	// safe with this modulus, including on platforms with 32-bit ints.
+	const base, modulus int64 = 256, 1_000_000_007
+	var patternHash, windowHash int64
+	highestPower := int64(1) // base^(m-1) modulo modulus
 	for i := range m {
-		hashP = (hashP*sigma + int(pattern[i]) - smallestCharacter) % q
-		hashT = (hashT*sigma + int(text[i]) - smallestCharacter) % q
-	}
-	// fmt.Println("Initial hashes:", hashP, hashT)
-
-	h := ModuloPow(sigma, m-1, q)
-
-	for i := 0; i <= n-m; i++ {
-		if hashP == hashT {
-			if text[i:i+m] == pattern {
-				// fmt.Printf("Found a match at index %d: %s\n", i, text[i:i+m])
-			} else {
-				// fmt.Printf("Spurious hit at index %d: %s\n", i, text[i:i+m])
-			}
-		}
-
-		// Roll the hash to the next window
-		if i < n-m {
-			outgoing := int(text[i]) - smallestCharacter
-			incoming := int(text[i+m]) - smallestCharacter
-
-			hashT = ((hashT-outgoing*h)*sigma + incoming) % q
-			if hashT < 0 {
-				hashT += q
-			}
+		patternHash = (patternHash*base + int64(pattern[i])) % modulus
+		windowHash = (windowHash*base + int64(text[i])) % modulus
+		if i < m-1 {
+			highestPower = highestPower * base % modulus
 		}
 	}
+
+	for start := 0; start <= n-m; start++ {
+		// Hash equality is only a candidate: verify bytes to reject collisions.
+		if patternHash == windowHash && text[start:start+m] == pattern {
+			positions = append(positions, start)
+		}
+		if start < n-m {
+			// Remove the leading byte, normalize the remainder, then shift and
+			// append the incoming byte to obtain the next window's hash.
+			windowHash = (windowHash - int64(text[start])*highestPower) % modulus
+			if windowHash < 0 {
+				windowHash += modulus
+			}
+			windowHash = (windowHash*base + int64(text[start+m])) % modulus
+		}
+	}
+	return positions, nil
 }

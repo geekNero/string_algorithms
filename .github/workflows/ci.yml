@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: BWT and Z-box tests
+    name: Go algorithm tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
 

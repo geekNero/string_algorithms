@@ -4,9 +4,11 @@ Run commands from the repository root.
 
 | Task | Command |
 |---|---|
-| All Z-box and BWT tests | `go test ./zbox ./bwt -v` |
+| All Go tests | `go test ./... -v` |
 | Z-box tests | `go test ./zbox -v` |
 | BWT tests | `go test ./bwt -v` |
+| Karp–Rabin tests | `go test ./karprabin -v` |
+| Karp–Rabin benchmark | `go test ./karprabin -run '^$' -bench '^BenchmarkFindAll$' -benchmem -benchtime=100ms` |
 | Exact Z-box benchmark | `go test ./zbox -run '^$' -bench '^BenchmarkFindAll$' -benchmem -benchtime=100ms` |
 | Parameterized Z-box benchmark | `go test ./zbox -run '^$' -bench '^BenchmarkFindAllParameterized$' -benchmem -benchtime=100ms` |
 | BWT construction benchmark | `go test ./bwt -run '^$' -bench '^BenchmarkTransform$' -benchmem -benchtime=100ms` |
@@ -16,7 +18,7 @@ Run commands from the repository root.
 
 | File | Fields | Used by |
 |---|---|---|
-| [exact_matching.json](exact_matching.json) | `name`, `text`, `pattern`, `expected` | Exact Z-box search and BWT search tests/benchmarks |
+| [exact_matching.json](exact_matching.json) | `name`, `text`, `pattern`, `expected` | Exact Z-box, Karp–Rabin, and BWT search tests/benchmarks |
 | [bwt.json](bwt.json) | `name`, `text`, `first_column`, `last_column`, `lf_mapping` | BWT construction tests/benchmarks |
 
 Parameterized Z-box matching uses its own example table in
@@ -43,6 +45,8 @@ measurement time **per case**. Add `-count=3` to repeat measurements.
 
 - **Exact/parameterized Z-box:** complete search, including Z-array construction
   and collecting positions.
+- **Karp–Rabin:** complete search, including hashing, verifying candidates, and
+  collecting positions.
 - **BWT construction:** suffix sorting and building columns and links.
 - **BWT search:** query on an already-built transform; construction is excluded.
 
