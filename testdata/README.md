@@ -5,6 +5,8 @@ Run commands from the repository root.
 | Task | Command |
 |---|---|
 | All Go tests | `go test ./... -v` |
+| Build C++ tests | `cmake -S cpp -B build/cpp -DCMAKE_BUILD_TYPE=Release && cmake --build build/cpp --parallel` |
+| All C++ tests | `ctest --test-dir build/cpp --output-on-failure` |
 | Z-box tests | `go test ./zbox -v` |
 | BWT tests | `go test ./bwt -v` |
 | Karp–Rabin tests | `go test ./karprabin -v` |
@@ -20,14 +22,20 @@ Run commands from the repository root.
 |---|---|---|
 | [exact_matching.json](exact_matching.json) | `name`, `text`, `pattern`, `expected` | Exact Z-box, Karp–Rabin, and BWT search tests/benchmarks |
 | [bwt.json](bwt.json) | `name`, `text`, `first_column`, `last_column`, `lf_mapping` | BWT construction tests/benchmarks |
+| [lcs.tsv](lcs.tsv) | `name`, `first_hex`, `second_hex`, `expected` | C++ LCS tests/benchmarks |
+| [k_mismatch.tsv](k_mismatch.tsv) | `name`, `first_hex`, `second_hex`, `k`, `expected` | C++ k-mismatch tests/benchmarks |
 
 Parameterized Z-box matching uses its own example table in
-`zbox/matches_test.go`. The JSON fixtures are language-independent.
+`zbox/matches_test.go`. All fixture formats are language-independent.
 
 
 ## Fixture rules
 
-- Strings are UTF-8; matching is case-sensitive and preserves whitespace.
+- JSON strings are UTF-8; matching is case-sensitive and preserves whitespace.
+- TSV files have tab-separated fields and `#` comment lines. Hex fields encode
+  bytes with lowercase digit pairs; `-` means empty. `expected` is a length in
+  bytes. LCS allows gaps; k-mismatch allows at most `k >= 0` substitutions in
+  contiguous substrings. Binary and partial UTF-8 matches are intentional.
 - Exact-match patterns must be nonempty. `expected` lists all overlapping matches
   as ascending, zero-based **byte offsets**; `[]` means no match.
 - BWT search expects `true` when `expected` is nonempty. Cases containing `$` in
@@ -39,7 +47,7 @@ Parameterized Z-box matching uses its own example table in
 
 ## Benchmarks
 
-`-run '^$'` skips ordinary tests. Each benchmark checks expected output before
+For Go, `-run '^$'` skips ordinary tests. Each benchmark checks expected output before
 measurement; fixture loading and validation are excluded. `100ms` is the target
 measurement time **per case**. Add `-count=3` to repeat measurements.
 
@@ -54,3 +62,7 @@ measurement time **per case**. Add `-count=3` to repeat measurements.
 `allocs/op` is allocation count. The iteration count is how often Go repeated the
 operation. Compare the same case and workload before/after a change; BWT's
 query-only Boolean result and Z-box's complete search are different workloads.
+
+C++ benchmarks time complete LCS and k-mismatch calls over the TSV cases. See
+[C++ commands](../cpp/README.md#benchmarks); they report `ns/op`, without allocation
+counts, and take an optional repetitions-per-case argument.

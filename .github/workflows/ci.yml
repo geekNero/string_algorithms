@@ -1,4 +1,4 @@
-name: Go tests
+name: Algorithm tests
 
 on:
   push:
@@ -26,3 +26,30 @@ jobs:
 
       - name: Run root-module tests
         run: go test ./... -count=1 -timeout=2m
+
+  cpp:
+    name: C++ comparison tests (${{ matrix.build_type }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - build_type: Release
+            sanitizers: "OFF"
+          - build_type: Debug
+            sanitizers: "ON"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Configure C++
+        run: >-
+          cmake -S cpp -B build/cpp
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DSTRINGS_ENABLE_SANITIZERS=${{ matrix.sanitizers }}
+
+      - name: Build C++
+        run: cmake --build build/cpp --parallel
+
+      - name: Run C++ comparison tests
+        run: ctest --test-dir build/cpp --output-on-failure --timeout 120

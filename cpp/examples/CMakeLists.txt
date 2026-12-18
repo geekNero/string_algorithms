@@ -1,0 +1,5 @@
+foreach(algorithm IN ITEMS lcs k_mismatch)
+  add_executable(${algorithm}_demo ${algorithm}_demo.cpp)
+  target_link_libraries(${algorithm}_demo PRIVATE strings::algorithms)
+  strings_configure_target(${algorithm}_demo)
+endforeach()

@@ -516,7 +516,8 @@ void compute2() {
   auto matched = lce(word_ram_packing, 10, 18);
   cout << "LCE between index: 10 and 18: " << matched << "\n";
   cout << "Strings with matched length: " << decoded.substr(10, matched) << " "
-       << decoded.substr(18, matched);
+       << decoded.substr(18, matched) << endl;
+  cout << query_hash(word_ram_packing, 10, 11);
 }
 
 signed main() {
